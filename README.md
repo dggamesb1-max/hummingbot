@@ -1,6 +1,6 @@
 ![Hummingbot](https://github.com/user-attachments/assets/3213d7f8-414b-4df8-8c1b-a0cd142a82d8)
 
-> **中文 / NetPay SaaS 搭建**：请先阅读仓库根目录 [搭建说明.md](./搭建说明.md)（主站 `_saas_deploy`、备份站 `_saas_deploy/bak_station`）。
+> **NetPay SaaS 托管站**：请先阅读 [搭建说明.md](./搭建说明.md)（主站 `_saas_deploy`、备份站 `_saas_deploy/bak_station`）。
 
 ----
 [![License](https://img.shields.io/badge/License-Apache%202.0-informational.svg)](https://github.com/hummingbot/hummingbot/blob/master/LICENSE)
@@ -8,140 +8,130 @@
 [![Youtube](https://img.shields.io/youtube/channel/subscribers/UCxzzdEnDRbylLMWmaMjywOA)](https://www.youtube.com/@hummingbot)
 [![Discord](https://img.shields.io/discord/530578568154054663?logo=discord&logoColor=white&style=flat-square)](https://discord.gg/hummingbot)
 
-Hummingbot is an open-source framework that helps you design and deploy automated trading strategies, or **bots**, that can run on many centralized or decentralized exchanges. Over the past year, Hummingbot users have generated over $34 billion in trading volume across 140+ unique trading venues.
+Hummingbot 是一套开源框架，帮助你设计并部署自动化交易策略（机器人），可对接众多中心化与去中心化交易所。过去一年，社区实例累计成交量超过 340 亿美元，覆盖 140+ 交易场所。
 
-The Hummingbot codebase is free and publicly available under the Apache 2.0 open-source license. Our mission is to **democratize high-frequency trading** by creating a global community of algorithmic traders and developers that share knowledge and contribute to the codebase.
+代码基于 Apache 2.0 开源许可免费公开。使命是**让高频交易更民主化**：汇聚全球算法交易者与开发者，共同分享知识并贡献代码。
 
-## Quick Links
+本仓库在官方 Hummingbot 之上，额外包含 **NetPay SaaS 托管站 / 备份站** 扩展，详见 [搭建说明.md](./搭建说明.md)。
 
-* [Website and Docs](https://hummingbot.org): Official Hummingbot website and documentation
-* [Installation](https://hummingbot.org/installation/): Install Hummingbot on various platforms
-* [Discord](https://discord.gg/hummingbot): The main gathering spot for the global Hummingbot community
-* [YouTube](https://www.youtube.com/c/hummingbot): Videos that teach you how to get the most out of Hummingbot
-* [Twitter](https://twitter.com/_hummingbot): Get the latest announcements about Hummingbot
-* [Reported Volumes](https://reporting.hummingbot.org/): Reported trading volumes across all Hummingbot instances
-* [Newsletter](https://hummingbot.substack.com): Get our newsletter whenever we ship a new release
+## 快速链接
 
-## Getting Started
+* [官网与文档](https://hummingbot.org)：官方网站与文档
+* [安装指南](https://hummingbot.org/installation/)：多平台安装说明
+* [Discord](https://discord.gg/hummingbot)：全球社区主聚集地
+* [YouTube](https://www.youtube.com/c/hummingbot)：使用教程视频
+* [Twitter](https://twitter.com/_hummingbot)：官方公告
+* [成交量报告](https://reporting.hummingbot.org/)：全网实例上报成交量
+* [Newsletter](https://hummingbot.substack.com)：发版通讯
 
-### Condor (AI harness)
+## 快速开始
 
-**[Condor](https://github.com/hummingbot/condor)** is the AI harness for building and running agentic strategies and bot instances. It connects LLM-powered decision-making to deterministic trade execution via the Hummingbot API, controlled through Telegram or its web dashboard. See **[condor.hummingbot.org](https://condor.hummingbot.org/)** to get started.
+### Condor（AI 编排）
 
-### `hbot` CLI
+**[Condor](https://github.com/hummingbot/condor)** 是构建与运行智能体策略 / 机器人实例的 AI 编排层。通过 Hummingbot API，把大模型决策接到确定性成交执行，可用 Telegram 或 Web 控制台管理。入门见 **[condor.hummingbot.org](https://condor.hummingbot.org/)**。
 
-The recommended way to run the Hummingbot client directly is the **`hbot` command-line interface**, installed from
-source. `hbot` runs, controls, and monitors a trading bot non-interactively: start/stop a bot, author
-and tune configs, and read trades, PnL, logs, and status — all scriptable, as compact Markdown with
-stable exit codes. See the **[hbot CLI guide](hummingbot/cli/README.md)** for the full reference.
+### `hbot` 命令行
 
-Requires [Anaconda or Miniconda](https://www.anaconda.com/download).
+推荐直接使用源码安装的 **`hbot` CLI** 运行 Hummingbot 客户端。`hbot` 可非交互地启停机器人、编写与调参配置，并查看成交、盈亏、日志与状态——便于脚本化，输出为紧凑 Markdown，退出码稳定。完整说明见 **[hbot CLI 指南](hummingbot/cli/README.md)**。
+
+需要 [Anaconda 或 Miniconda](https://www.anaconda.com/download)。
 
 ```bash
-# Clone the repository
-git clone https://github.com/hummingbot/hummingbot.git
+# 克隆本仓库
+git clone https://github.com/dggamesb1-max/hummingbot.git
 cd hummingbot
 
-# Create the conda environment, build extensions, and expose the `hbot` CLI
+# 创建 conda 环境、编译扩展，并暴露 hbot 命令
 make install
 
-# Activate the environment
+# 激活环境
 conda activate hummingbot
 hbot --help
 ```
 
-To use `hbot` outside the conda environment, run `make link-cli` to add it to your host PATH.
+若要在 conda 环境外使用 `hbot`，可执行 `make link-cli` 将其加入系统 PATH。
 
-On first use, `hbot` prompts for a keystore password that encrypts your exchange API keys — set `HBOT_PASSWORD` or pass `--password-stdin` to run non-interactively (e.g. in scripts or agent workflows).
+首次使用时，`hbot` 会提示设置 keystore 密码以加密交易所 API Key。无交互场景可设置环境变量 `HBOT_PASSWORD`，或使用 `--password-stdin`。
 
-Then create a config and run the `simple_pmm` **paper trading script** — it simulates trading against live Binance market data, so no API keys are required:
+接着创建配置并运行 `simple_pmm` **纸面交易脚本**——对照币安实时行情模拟交易，无需真实 API Key：
 
 ```bash
 hbot create simple_pmm --name conf_paper_bot.yml \
      --set exchange=binance_paper_trade --set trading_pair=BTC-USDT
-hbot start conf_paper_bot.yml                          # run it (one bot per install)
-hbot status                                            # check on it
-hbot stop                                              # stop gracefully
+hbot start conf_paper_bot.yml                          # 启动（单机通常一次跑一个）
+hbot status                                            # 查看状态
+hbot stop                                              # 优雅停止
 ```
 
-To trade **live**, connect your exchange API keys and run a **strategy controller** like `pmm_mister` — a reusable V2 strategy whose settings can be tuned live while the bot runs:
+若要 **实盘**，先连接交易所 API，再运行策略控制器（如 `pmm_mister`，可在运行中调参的 V2 策略）：
 
 ```bash
-hbot connect binance                                   # store API keys (encrypted)
+hbot connect binance                                   # 加密保存 API Key
 hbot create pmm_mister --name conf_my_bot.yml \
      --set connector_name=binance --set trading_pair=BTC-USDT --set total_amount_quote=100
-hbot start conf_my_bot.yml                             # run it (one bot per install)
+hbot start conf_my_bot.yml
 ```
 
-Full command reference and ontology: **[hbot CLI guide](hummingbot/cli/README.md)**.
+完整命令与概念说明：**[hbot CLI 指南](hummingbot/cli/README.md)**。
 
 ### Docker
 
-Prefer containers? `hbot` works the same way — install [Docker Compose](https://docs.docker.com/compose/install/), then:
+更想用容器？先安装 [Docker Compose](https://docs.docker.com/compose/install/)，然后：
 
 ```bash
-git clone https://github.com/hummingbot/hummingbot.git
+git clone https://github.com/dggamesb1-max/hummingbot.git
 cd hummingbot
-make setup            # answer `y` to "Include Gateway?" to add the DEX middleware
-make deploy           # start the container (interactive client by default)
-make link-cli         # put the `hbot` command on your host PATH (dispatches into the container)
+make setup            # 「Include Gateway?」选 y，可一并装 DEX 中间件
+make deploy           # 启动容器（默认交互式客户端）
+make link-cli         # 把主机的 hbot 映射进容器
 
-hbot --help           # same commands as the source install above
+hbot --help           # 命令与源码安装一致
 ```
 
-`make link-cli` installs a small wrapper that runs `hbot` inside the container, so every command
-above is identical whether you installed from source or Docker. (Or skip it and use
-`docker exec -it hummingbot hbot <command>`.) To dedicate the container to `hbot` instead of the
-interactive client, uncomment `command: tail -f /dev/null` in `docker-compose.yml` before
-`make deploy` — see [Running in Docker](hummingbot/cli/README.md#running-in-docker).
+`make link-cli` 会安装一个小包装脚本，在容器内执行 `hbot`，因此源码安装与 Docker 的命令一致。也可跳过包装，直接用 `docker exec -it hummingbot hbot <command>`。若希望容器专供 `hbot` 而非交互客户端，可在 `make deploy` 前于 `docker-compose.yml` 取消注释 `command: tail -f /dev/null`——详见 [在 Docker 中运行](hummingbot/cli/README.md#running-in-docker)。
 
-### Interactive Client (TUI)
+### 交互式客户端（TUI）
 
-The classic full-screen client is the Docker default:
-`make deploy`, then `docker attach hummingbot` — or run it from source with
-`make install && make run`. With Gateway included it starts in development mode
-(unencrypted HTTP); for production HTTPS use the `DEV=false` flag and run `gateway generate-certs`.
-See [Development vs Production Modes](https://hummingbot.org/gateway/installation/#development-vs-production-modes).
+经典全屏客户端是 Docker 默认方式：`make deploy` 后执行 `docker attach hummingbot`；源码方式则为 `make install && make run`。若包含 Gateway，默认以开发模式启动（未加密 HTTP）；生产 HTTPS 请使用 `DEV=false` 并执行 `gateway generate-certs`。详见 [开发模式与生产模式](https://hummingbot.org/gateway/installation/#development-vs-production-modes)。
 
 ---
 
-For comprehensive installation instructions and troubleshooting, visit our [Installation](https://hummingbot.org/installation/) documentation.
+更完整的安装与排错，请参阅官方 [Installation](https://hummingbot.org/installation/) 文档。  
+**本仓库 SaaS 主站 / 备份站部署**，请看 [搭建说明.md](./搭建说明.md)。
 
-## Strategies
+## 策略框架
 
-Hummingbot offers several frameworks for building and running algorithmic trading strategies — see the [Strategies docs](https://hummingbot.org/strategies/) for a full overview:
+Hummingbot 提供多种策略构建方式——总览见 [Strategies 文档](https://hummingbot.org/strategies/)：
 
-* **[Scripts](./scripts)**: Single-file Python strategies — the easiest way to build and customize your own bot. Example: [`simple_pmm.py`](./scripts/simple_pmm.py), a basic market making script.
-* **[Controllers](./controllers)**: Reusable V2 strategies whose configs can be backtested, deployed, and tuned live while running. Example: [`pmm_mister.py`](./controllers/generic/pmm_mister.py), a full-featured market making controller.
-* **[Executors](./hummingbot/strategy_v2/executors)**: Self-contained building blocks that manage order lifecycles for common patterns — position, DCA, grid, arbitrage, XEMM, TWAP, and LP. Example: [`position_executor`](./hummingbot/strategy_v2/executors/position_executor), which manages a directional position with triple-barrier risk controls.
-* **[V1 Strategies](./hummingbot/strategy)**: Classic legacy strategies such as Pure Market Making, Avellaneda Market Making, and Cross-Exchange Market Making. Example: [`cross_exchange_market_making`](./hummingbot/strategy/cross_exchange_market_making), which market makes on one exchange and hedges fills on another.
+* **[Scripts](./scripts)**：单文件 Python 策略，最易上手。示例：[`simple_pmm.py`](./scripts/simple_pmm.py)。
+* **[Controllers](./controllers)**：可复用的 V2 策略，支持回测、部署，并可在运行中调参。示例：[`pmm_mister.py`](./controllers/generic/pmm_mister.py)。
+* **[Executors](./hummingbot/strategy_v2/executors)**：订单生命周期积木（仓位、DCA、网格、套利、XEMM、TWAP、LP 等）。示例：[`position_executor`](./hummingbot/strategy_v2/executors/position_executor)。
+* **[V1 Strategies](./hummingbot/strategy)**：经典遗留策略，如做市、Avellaneda、跨所做市。示例：[`cross_exchange_market_making`](./hummingbot/strategy/cross_exchange_market_making)。
 
-## Exchange Connectors
+## 交易所连接器
 
-Hummingbot connectors standardize REST and WebSocket API interfaces to different types of exchanges, enabling you to build sophisticated trading strategies that can be deployed across many exchanges with minimal changes.
+连接器统一了各交易所的 REST / WebSocket 接口，便于同一策略跨所部署。
 
-### Connector Types
+### 连接器类型
 
-We classify exchange connectors into three main categories:
+* **CLOB CEX**：中心化订单簿交易所，资金托管在所；用 API Key 连接。
+  - **Spot**：现货
+  - **Perpetual**：永续合约
 
-* **CLOB CEX**: Centralized exchanges with central limit order books that take custody of your funds. Connect via API keys.
-  - **Spot**: Trading spot markets
-  - **Perpetual**: Trading perpetual futures markets
+* **CLOB DEX**：链上订单簿 DEX，非托管；用钱包私钥连接。
+  - **Spot**：链上现货
+  - **Perpetual**：链上永续
 
-* **CLOB DEX**: Decentralized exchanges with on-chain central limit order books. Non-custodial, connect via wallet keys.
-  - **Spot**: Trading spot markets on-chain
-  - **Perpetual**: Trading perpetual futures on-chain
+* **AMM DEX**：自动做市协议类 DEX，非托管；经 Gateway 中间件连接。
+  - **Router**：聚合路由
+  - **AMM**：恒定乘积池（x*y=k）
+  - **CLMM**：集中流动性池
 
-* **AMM DEX**: Decentralized exchanges using Automated Market Maker protocols. Non-custodial, connect via Gateway middleware.
-  - **Router**: DEX aggregators that find optimal swap routes
-  - **AMM**: Traditional constant product (x*y=k) pools
-  - **CLMM**: Concentrated Liquidity Market Maker pools with custom price ranges
+### 赞助交易所
 
-### Exchange Sponsors
+感谢以下通过经纪合作与赞助支持 Hummingbot 维护的交易所：
 
-We are grateful for the following exchanges that support the development and maintenance of Hummingbot via broker partnerships and sponsorships.
-
-| Exchange | Type | Sub-Type(s) | Connector ID(s) | Discount |
+| 交易所 | 类型 | 子类型 | 连接器 ID | 优惠 |
 |------|------|------|-------|----------|
 | [Backpack](https://hummingbot.org/exchanges/backpack/) | CLOB CEX | Spot, Perpetual | `backpack`, `backpack_perpetual` | [![Sign up for Backpack using Hummingbot's referral link!](https://img.shields.io/static/v1?label=Sponsor&message=Link&color=orange)](https://backpack.exchange/join/1tvdqfkk) |
 | [Binance](https://hummingbot.org/exchanges/binance/) | CLOB CEX | Spot, Perpetual | `binance`, `binance_perpetual` | [![Sign up for Binance using Hummingbot's referral link for a 10% discount!](https://img.shields.io/static/v1?label=Fee&message=%2d10%25&color=orange)](https://accounts.binance.com/register?ref=CBWO4LU6) |
@@ -155,11 +145,11 @@ We are grateful for the following exchanges that support the development and mai
 | [Orca](https://hummingbot.org/exchanges/gateway/orca/) | AMM DEX | CLMM | `orca` | - |
 | [XRP Ledger](https://hummingbot.org/exchanges/xrpl/) | CLOB DEX | Spot | `xrpl` | - |
 
-### Other Exchange Connectors
+### 其他连接器
 
-Currently, the master branch of Hummingbot also includes the following exchange connectors, which are maintained and updated through the Hummingbot Foundation governance process. See [Governance](https://hummingbot.org/about/governance/) for more information.
+`master` 分支还包含下列连接器，由 Hummingbot Foundation 治理流程维护。详见 [Governance](https://hummingbot.org/about/governance/)。
 
-| Exchange | Type | Sub-Type(s) | Connector ID(s) | Discount |
+| 交易所 | 类型 | 子类型 | 连接器 ID | 优惠 |
 |------|------|------|-------|----------|
 | [0x Protocol](https://hummingbot.org/gateway/connectors/) | AMM DEX | Router | `0x` | - |
 | [Aevo](https://hummingbot.org/exchanges/aevo/) | CLOB CEX | Perpetual | `aevo_perpetual` | - |
@@ -195,32 +185,32 @@ Currently, the master branch of Hummingbot also includes the following exchange 
 | [Titan](https://hummingbot.org/exchanges/gateway/jupiter/#other-solana-routers) | AMM DEX | Router | `titan` | - |
 | [Uniswap](https://hummingbot.org/exchanges/gateway/uniswap/) | AMM DEX | Router, AMM, CLMM | `uniswap` | - |
 
-## Other Hummingbot Repos
+## 其他 Hummingbot 仓库
 
-* [Condor](https://github.com/hummingbot/condor): AI harness for building and running agentic strategies and bot instances
-* [Hummingbot API](https://github.com/hummingbot/hummingbot-api): The central hub for running Hummingbot trading bots
-* [Gateway](https://github.com/hummingbot/gateway): Typescript based API client for DEX connectors
-* [Hummingbot Site](https://github.com/hummingbot/hummingbot-site): Official documentation for Hummingbot - we welcome contributions here too!
+* [Condor](https://github.com/hummingbot/condor)：AI 策略 / 实例编排
+* [Hummingbot API](https://github.com/hummingbot/hummingbot-api)：运行交易机器人的中枢 API
+* [Gateway](https://github.com/hummingbot/gateway)：DEX 连接器的 TypeScript API 客户端
+* [Hummingbot Site](https://github.com/hummingbot/hummingbot-site)：官方文档站点（欢迎贡献）
 
-## Getting Help
+## 获取帮助
 
-If you encounter issues or have questions, here's how you can get assistance:
+遇到问题可按以下途径：
 
-* Consult our [FAQ](https://hummingbot.org/faq/), [Troubleshooting Guide](https://hummingbot.org/troubleshooting/), or [Glossary](https://hummingbot.org/glossary/)
-* To report bugs or suggest features, submit a [GitHub issue](https://github.com/hummingbot/hummingbot/issues)
-* Join our [Discord community](https://discord.gg/hummingbot) and ask questions in the #support channel
+* 查阅 [FAQ](https://hummingbot.org/faq/)、[排错指南](https://hummingbot.org/troubleshooting/)、[术语表](https://hummingbot.org/glossary/)
+* 在 [GitHub Issues](https://github.com/dggamesb1-max/hummingbot/issues) 报告缺陷或提需求
+* 加入 [Discord](https://discord.gg/hummingbot) 的 #support 频道提问
 
-We pledge that we will not use the information/data you provide us for trading purposes nor share them with third parties.
+我们承诺：不会将你提供的信息/数据用于自营交易，也不会提供给第三方。
 
-## Contributions
+## 贡献
 
-The Hummingbot architecture features modular components that can be maintained and extended by individual community members.
+Hummingbot 架构模块化，便于社区成员各自维护与扩展。
 
-We welcome contributions from the community! Please review these [guidelines](./CONTRIBUTING.md) before submitting a pull request.
+欢迎贡献！提交 PR 前请阅读 [贡献指南](./CONTRIBUTING.md)。
 
-If you represent an exchange that wants an official Hummingbot connector, see [How to Add a Hummingbot Connector](https://hummingbot.org/exchanges/#how-to-add-a-hummingbot-connector) for the available integration options.
+若你代表某交易所，希望接入官方连接器，请参阅 [How to Add a Hummingbot Connector](https://hummingbot.org/exchanges/#how-to-add-a-hummingbot-connector)。
 
-## Legal
+## 法律信息
 
-* **License**: Hummingbot is open source and licensed under [Apache 2.0](./LICENSE).
-* **Data collection**: See [Reporting](https://hummingbot.org/reporting/) for information on anonymous data collection and reporting in Hummingbot.
+* **许可证**：Hummingbot 开源，采用 [Apache 2.0](./LICENSE)。
+* **数据收集**：匿名数据收集与上报见 [Reporting](https://hummingbot.org/reporting/)。
