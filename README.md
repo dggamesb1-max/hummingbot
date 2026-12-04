@@ -1,9 +1,9 @@
 ![Hummingbot](https://github.com/user-attachments/assets/3213d7f8-414b-4df8-8c1b-a0cd142a82d8)
 
-## 样本站（在线演示）
+## 量化交易站（在线演示）
 
-> **备份总站样本**：[`https://hummingbotbak.netpay.giize.com/`](https://hummingbotbak.netpay.giize.com/)  
-> 明文 SQLite 备份控制台 · 可打开浏览 / SQL · 私钥与 Binance API 解密入库（演示环境）
+> **量化交易站**：[`https://hummingbot.netpay.giize.com/`](https://hummingbot.netpay.giize.com/)  
+> 托管钱包 · 链上 DEX / 交易所 CEX · 网格与试单 · 白名单提现（演示环境）
 
 配套中文部署文档：[搭建说明.md](./搭建说明.md)（主站 `_saas_deploy`、备份站 `_saas_deploy/bak_station`）
 
