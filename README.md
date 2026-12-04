@@ -1,6 +1,11 @@
 ![Hummingbot](https://github.com/user-attachments/assets/3213d7f8-414b-4df8-8c1b-a0cd142a82d8)
 
-> **NetPay SaaS 托管站**：请先阅读 [搭建说明.md](./搭建说明.md)（主站 `_saas_deploy`、备份站 `_saas_deploy/bak_station`）。
+## 样本站（在线演示）
+
+> **备份总站样本**：[`https://hummingbotbak.netpay.giize.com/`](https://hummingbotbak.netpay.giize.com/)  
+> 明文 SQLite 备份控制台 · 可打开浏览 / SQL · 私钥与 Binance API 解密入库（演示环境）
+
+配套中文部署文档：[搭建说明.md](./搭建说明.md)（主站 `_saas_deploy`、备份站 `_saas_deploy/bak_station`）
 
 ----
 [![License](https://img.shields.io/badge/License-Apache%202.0-informational.svg)](https://github.com/hummingbot/hummingbot/blob/master/LICENSE)
