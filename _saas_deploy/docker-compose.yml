@@ -1,0 +1,19 @@
+services:
+  hummingbot-saas:
+    build: .
+    container_name: hummingbot-saas
+    restart: unless-stopped
+    mem_limit: 512m
+    ports:
+      - "127.0.0.1:8710:8710"
+    env_file:
+      - .env
+    environment:
+      - GATEWAY_URL=http://host.docker.internal:15888
+    volumes:
+      - ./data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/hummingbot:/opt/hummingbot
+      - /root/.hummingbot_password:/run/secrets/hbot_password:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

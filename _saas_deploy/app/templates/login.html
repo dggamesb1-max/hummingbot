@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}登录 · {{ app_name }}{% endblock %}
+{% block body %}
+<div class="auth">
+  <h1>登录</h1>
+  <form method="post" action="/login" autocomplete="on">
+    <label>邮箱</label>
+    <input type="email" name="email" required autocomplete="username" />
+    <label>密码</label>
+    <input type="password" name="password" required autocomplete="current-password" />
+    <label>验证码</label>
+    <div class="captcha-row">
+      <div class="captcha-img" title="验证码">{% if captcha_svg %}{{ captcha_svg|safe }}{% else %}—{% endif %}</div>
+      <input name="captcha_code" required maxlength="8" autocomplete="off" placeholder="输入图中字符" style="flex:1" />
+      <a class="btn btn-ghost btn-sm" href="/login">换一张</a>
+    </div>
+    <div style="margin-top:1.2rem"><button class="btn btn-primary" type="submit" style="width:100%">进入控制台</button></div>
+  </form>
+  <p style="margin-top:1rem;color:var(--muted)">没有账号？<a href="/register">注册</a></p>
+  {% if show_admin_hint %}
+  <div class="admin-hint">
+    <div class="admin-hint-title">后台默认账号（搭建备注）</div>
+    <div class="mono">邮箱：{{ admin_hint_email }}</div>
+    <div class="mono">密码：{{ admin_hint_password }}</div>
+    <p class="muted-sm" style="margin:.45rem 0 0">上线后请改密，并在 .env 设 <code>SHOW_ADMIN_HINT=0</code> 关闭此提示。</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

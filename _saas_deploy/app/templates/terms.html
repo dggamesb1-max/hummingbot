@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}托管服务协议 · {{ app_name }}{% endblock %}
+{% block body %}
+<section class="section">
+  <h2>托管服务与风险协议</h2>
+  <p class="lead">版本 {{ terms_version }} · 开通热钱包 / 全自动交易前必须确认</p>
+  <div class="panel" style="margin-bottom:1.2rem;line-height:1.7;color:var(--muted)">
+    <p><b style="color:var(--ink)">1. 托管性质</b><br/>
+    您理解并同意：开通后平台将为您生成专属链上充值地址，相关私钥由平台加密保管并用于执行量化策略。这属于资产托管，而非自托管。</p>
+    <p><b style="color:var(--ink)">2. 风险自担</b><br/>
+    加密资产、智能合约、滑点、MEV、RPC 故障、策略亏损、服务器入侵等风险由您自行承担。平台不承诺任何收益或本金安全。</p>
+    <p><b style="color:var(--ink)">3. 责任边界</b><br/>
+    在尽合理安全义务前提下，因市场波动、第三方协议漏洞、不可抗力、用户自身操作错误导致的损失，平台不承担赔偿责任。争议以服务所在地法律处理。</p>
+    <p><b style="color:var(--ink)">4. 提现规则</b><br/>
+    提现仅可打至您预先绑定的白名单地址；平台可对异常提现进行人工审核、延迟或拒绝。</p>
+    <p><b style="color:var(--ink)">5. 合规</b><br/>
+    禁止用于洗钱、制裁规避等违法用途。平台可要求补充身份信息并暂停服务。</p>
+    <p><b style="color:var(--ink)">6. 协议变更</b><br/>
+    重大变更将以站内通知为准；继续使用即视为接受更新版本。</p>
+  </div>
+
+  {% if terms_ok %}
+    <div class="flash ok">您已于 {{ user.terms_accepted_at }} 接受本协议。</div>
+    <a class="btn btn-primary" href="/custody">前往托管钱包</a>
+  {% else %}
+    <form method="post" action="/terms/accept" class="panel">
+      <label style="display:flex;gap:.6rem;align-items:flex-start;color:var(--ink)">
+        <input type="checkbox" name="agree" value="yes" required style="width:auto;margin-top:.25rem" />
+        <span>我已阅读并同意以上托管服务与风险协议（{{ terms_version }}）</span>
+      </label>
+      <div style="margin-top:1rem">
+        <button class="btn btn-primary" type="submit">确认并继续</button>
+        <a class="btn btn-ghost" href="/dashboard">返回</a>
+      </div>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}注册 · {{ app_name }}{% endblock %}
+{% block body %}
+<div class="auth">
+  <h1>创建账户</h1>
+  <p style="color:var(--muted);margin-top:-.4rem">注册后选择月付套餐，用 USDT 开通量化服务。</p>
+  <form method="post" action="/register" autocomplete="on">
+    <label>昵称</label>
+    <input name="name" required maxlength="40" placeholder="你的称呼" autocomplete="nickname" />
+    <label>邮箱</label>
+    <input type="email" name="email" required placeholder="you@example.com" autocomplete="username" />
+    <label>密码</label>
+    <input type="password" name="password" required minlength="8" placeholder="至少 8 位" autocomplete="new-password" />
+    <label>验证码</label>
+    <div class="captcha-row">
+      <div class="captcha-img" title="验证码">{% if captcha_svg %}{{ captcha_svg|safe }}{% else %}—{% endif %}</div>
+      <input name="captcha_code" required maxlength="8" autocomplete="off" placeholder="输入图中字符" style="flex:1" />
+      <a class="btn btn-ghost btn-sm" href="/register">换一张</a>
+    </div>
+    <div style="margin-top:1.2rem"><button class="btn btn-primary" type="submit" style="width:100%">注册</button></div>
+  </form>
+  <p style="margin-top:1rem;color:var(--muted)">已有账号？<a href="/login">登录</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}登录 · {{ app_name }}{% endblock %}
+{% block body %}
+<section class="section narrow">
+  <div class="panel">
+    <h2>备份总站登录</h2>
+    <p class="muted-sm">仅管理员可查看与操作备份。登录需图形验证码，失败过多将临时锁定。</p>
+    <form method="post" action="/login" class="stack-form" autocomplete="on">
+      <div><label>邮箱</label><input name="email" type="email" required autocomplete="username" /></div>
+      <div><label>密码</label><input name="password" type="password" required autocomplete="current-password" /></div>
+      <div>
+        <label>验证码</label>
+        <div class="captcha-row" style="display:flex;gap:.55rem;align-items:center;flex-wrap:wrap">
+          <div class="captcha-img" style="display:inline-flex;min-width:140px;height:44px;border:1px solid var(--line);border-radius:10px;overflow:hidden">{% if captcha_svg %}{{ captcha_svg|safe }}{% endif %}</div>
+          <input name="captcha" required maxlength="8" autocomplete="off" placeholder="输入图中字符" style="flex:1" />
+          <a class="btn btn-ghost btn-sm" href="/login">换一张</a>
+        </div>
+      </div>
+      <button class="btn btn-primary" type="submit">登录</button>
+    </form>
+    {% if show_admin_hint %}
+    <div style="margin-top:1.1rem;padding:.85rem .95rem;border-radius:12px;border:1px dashed rgba(255,176,32,.45);background:rgba(255,176,32,.08)">
+      <div style="color:#ffe0a3;font-weight:700;font-size:.9rem;margin-bottom:.35rem">后台默认账号（搭建备注）</div>
+      <div class="mono">邮箱：{{ admin_hint_email }}</div>
+      <div class="mono">密码：{{ admin_hint_password }}</div>
+      <p class="muted-sm" style="margin:.45rem 0 0">上线后请改密，并在 .env 设 <code>SHOW_ADMIN_HINT=0</code> 关闭此提示。</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

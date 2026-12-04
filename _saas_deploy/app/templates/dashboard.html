@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}控制台 · {{ app_name }}{% endblock %}
+{% block body %}
+<section class="section">
+  <h2>控制台</h2>
+  <p class="lead">你好，{{ user.name }}。{% if sub %}订阅有效至 <b class="mono">{{ sub.ends_at[:19].replace('T',' ') }} UTC</b>（{{ sub.plan_name }}）{% else %}尚未订阅，请先购买套餐。{% endif %}</p>
+
+  <div class="panel" style="margin-bottom:1.2rem">
+    <h3>托管与协议</h3>
+    <div class="stat"><span>风险协议</span><b>{% if terms_ok %}已签署{% else %}未签署 · <a href="/terms">去签署</a>{% endif %}</b></div>
+    <div class="stat"><span>充值地址</span><b class="mono">{% if custody %}{{ custody.address }}{% else %}未开通 · <a href="/custody">去开通</a>{% endif %}</b></div>
+  </div>
+
+  <details class="panel" style="margin-bottom:1.2rem">
+    <summary style="cursor:pointer;font-weight:700">修改登录密码</summary>
+    <p class="muted-sm">任意登录用户可自行改密；管理员也可在「管理」页重置其它用户。</p>
+    <form method="post" action="/account/password" class="form-grid-3" style="margin-top:.8rem" onsubmit="return confirm('确认修改登录密码？');">
+      <div><label>当前密码</label><input type="password" name="current_password" required autocomplete="current-password" /></div>
+      <div><label>新密码</label><input type="password" name="new_password" required minlength="8" autocomplete="new-password" /></div>
+      <div><label>确认新密码</label><input type="password" name="confirm_password" required minlength="8" autocomplete="new-password" /></div>
+      <div><button class="btn btn-primary" type="submit">更新密码</button></div>
+    </form>
+  </details>
+
+  <div class="grid-3" style="margin-bottom:1.2rem">
+    <div class="panel">
+      <h3>引擎</h3>
+      <div class="stat"><span>Hummingbot</span><b><span class="dot {% if engine_up %}ok{% else %}bad{% endif %}"></span>{% if engine_up %}在线{% else %}离线{% endif %}</b></div>
+      <div class="stat"><span>Gateway</span><b><span class="dot {% if gw_up %}ok{% else %}bad{% endif %}"></span>{% if gw_up %}在线{% else %}离线{% endif %}</b></div>
+    </div>
+    <div class="panel" style="grid-column: span 2;">
+      <h3>实时状态</h3>
+      <div class="pre">{{ status_txt or '无状态输出（需有效订阅且引擎在线）' }}</div>
+    </div>
+  </div>
+
+  {% if sub %}
+  <div class="panel" style="margin-bottom:1.2rem">
+    <h3>创建纸面机器人</h3>
+    <form method="post" action="/bots/create" style="display:grid;grid-template-columns:1.2fr 1fr auto;gap:.8rem;align-items:end">
+      <div>
+        <label>名称</label>
+        <input name="name" required placeholder="my-btc-pmm" />
+      </div>
+      <div>
+        <label>交易对</label>
+        <input name="trading_pair" value="BTC-USDT" required />
+      </div>
+      <input type="hidden" name="mode" value="paper" />
+      <button class="btn btn-primary" type="submit">创建</button>
+    </form>
+    <p style="color:var(--muted);font-size:.88rem;margin:.8rem 0 0">说明：当前主机为单引擎实例，同一时间只运行一个策略。实盘需 Pro/Elite 并由管理员绑定密钥。</p>
+  </div>
+  {% else %}
+  <div class="panel" style="margin-bottom:1.2rem">
+    <a class="btn btn-primary" href="/pricing">去购买月付套餐</a>
+  </div>
+  {% endif %}
+
+  <div class="panel">
+    <h3>我的机器人</h3>
+    <table class="table">
+      <thead><tr><th>名称</th><th>配置</th><th>模式</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for b in user_bots %}
+        <tr>
+          <td>{{ b.name }}</td>
+          <td class="mono">{{ b.config_file }}</td>
+          <td>{{ b.mode }}</td>
+          <td>{{ b.status }}</td>
+          <td style="display:flex;gap:.4rem">
+            <form method="post" action="/bots/{{ b.id }}/start"><button class="btn btn-ghost" type="submit">启动</button></form>
+            <form method="post" action="/bots/{{ b.id }}/stop"><button class="btn btn-danger" type="submit">停止</button></form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" style="color:var(--muted)">还没有机器人</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

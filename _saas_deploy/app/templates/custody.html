@@ -1,0 +1,659 @@
+{% extends "base.html" %}
+{% block title %}托管钱包 · {{ app_name }}{% endblock %}
+{% block body %}
+{% set venue = venue if venue is defined and venue else none %}
+{% set bal_native = (bal_native if bal_native is defined else (custody.bnb_balance if custody else '0')) or '0' %}
+{% set bal_stable = (bal_stable if bal_stable is defined else (custody.usdt_balance if custody else '0')) or '0' %}
+{% set native_sym = venue.native_symbol if venue else 'BNB' %}
+{% set stable_sym = stable_sym if stable_sym is defined else (venue.default_quote if venue else 'USDT') %}
+{% set cex_mode = venue and venue.venue_kind == 'cex' %}
+{% set venues_dex = venues_dex if venues_dex is defined else [] %}
+{% set venues_cex = venues_cex if venues_cex is defined else [] %}
+{% set cex_bound = cex_bound if cex_bound is defined else false %}
+{% set has_funds = (bal_native not in ['0','0.0'] or bal_stable not in ['0','0.0']) %}
+{% set gw_bound = custody and custody.gateway_bound %}
+
+{% if cex_mode %}
+  {% if not cex_bound %}
+    {% set next_id = 'cex_bind' %}
+    {% set next_title = '绑定 Binance API' %}
+    {% set next_desc = '使用您自己的 API Key；可保留提现权限，提现仅到白名单。' %}
+    {% set next_tab = 'trade' %}
+  {% elif not has_funds %}
+    {% set next_id = 'deposit' %}
+    {% set next_title = '在 Binance 充值' %}
+    {% set next_desc = venue.deposit_hint %}
+    {% set next_tab = 'deposit' %}
+  {% else %}
+    {% set next_id = 'ready' %}
+    {% set next_title = '可以开始交易' %}
+    {% set next_desc = '先报价，再小额试单；确认无误后再开网格。' %}
+    {% set next_tab = 'trade' %}
+  {% endif %}
+{% elif not custody %}
+  {% set next_id = 'create' %}
+  {% set next_title = '生成专属充值地址' %}
+  {% set next_desc = '开通托管热钱包后，才能充值与交易。' %}
+  {% set next_tab = 'deposit' %}
+{% elif not has_funds %}
+  {% set next_id = 'deposit' %}
+  {% set next_title = '向地址充值 ' + native_sym + ' / ' + stable_sym %}
+  {% set next_desc = (venue.deposit_hint if venue else '请充对应网络资产；充完后点刷新查看入账。') %}
+  {% set next_tab = 'deposit' %}
+{% elif not gw_bound %}
+  {% set next_id = 'bind' %}
+  {% set next_title = '绑定 Gateway' %}
+  {% set next_desc = '绑定后才能在 ' + (venue.label if venue else 'DEX') + ' 报价、兑换与自动策略。' %}
+  {% set next_tab = 'trade' %}
+{% else %}
+  {% set next_id = 'ready' %}
+  {% set next_title = '可以开始交易' %}
+  {% set next_desc = '先报价，再小额试兑换；确认无误后再开自动策略。' %}
+  {% set next_tab = 'trade' %}
+{% endif %}
+
+<section class="section custody-page">
+  <div class="page-head">
+    <div>
+      <h2>托管钱包</h2>
+      <p class="lead" style="margin-bottom:0">多链托管 · 提现白名单 · {{ venue.label if venue else 'DEX' }}</p>
+    </div>
+    <div class="badge-row">
+      <span class="badge">{% if terms_ok %}协议已签{% else %}未签协议{% endif %}</span>
+      <span class="badge">{% if sub %}{{ sub.plan_name }}{% else %}无订阅{% endif %}</span>
+      <span class="badge {% if gateway_ok %}badge-ok{% else %}badge-bad{% endif %}">Gateway {% if gateway_ok %}在线{% else %}离线{% endif %}</span>
+      {% if venue %}<span class="badge badge-ok">{{ venue.label }}</span>{% endif %}
+    </div>
+  </div>
+
+  {# —— 总览条 —— #}
+  <div class="overview panel">
+    <div class="overview-grid">
+      <div class="ov-balances">
+        <div class="ov-coin">
+          <span class="ov-label">{{ native_sym }}</span>
+          <strong class="ov-val">{{ bal_native }}</strong>
+        </div>
+        <div class="ov-coin">
+          <span class="ov-label">{{ stable_sym }}</span>
+          <strong class="ov-val">{{ bal_stable }}</strong>
+        </div>
+      </div>
+      <div class="ov-addr">
+        <span class="ov-label">{% if cex_mode %}Binance 账户{% else %}充值地址 · {{ (venue.chain_tag if venue else custody_chain)|upper }}{% endif %}</span>
+        {% if cex_mode %}
+          {% if cex_bound %}
+            <div class="addr-line"><code class="mono">API {{ cex_key_masked }}</code></div>
+          {% else %}
+            <p class="muted-sm">尚未绑定 Binance API</p>
+          {% endif %}
+        {% elif custody %}
+          <div class="addr-line">
+            <code class="mono" id="custody-addr">{{ custody.address }}</code>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('custody-addr').textContent);this.textContent='已复制';setTimeout(()=>this.textContent='复制',1200)">复制</button>
+          </div>
+        {% else %}
+          <p class="muted-sm">尚未生成托管地址</p>
+        {% endif %}
+        <div class="ov-meta">
+          {% if cex_mode %}
+            <span>API {% if cex_bound %}已绑定{% else %}未绑定{% endif %}</span>
+          {% else %}
+            <span>钱包 {% if custody %}已开通{% else %}未开通{% endif %}</span>
+            <span>绑定 {% if gw_bound %}已绑{% else %}未绑{% endif %}</span>
+          {% endif %}
+          {% if custody and custody.balances_updated_at %}
+            <span>更新 {{ custody.balances_updated_at[:16].replace('T',' ') }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="ov-cta">
+        <div class="next-card">
+          <div class="next-kicker">下一步</div>
+          <div class="next-title">{{ next_title }}</div>
+          <p class="next-desc">{{ next_desc }}</p>
+          <div class="next-actions">
+            {% if next_id == 'create' %}
+              <form method="post" action="/custody/create-wallet"><button class="btn btn-primary" type="submit">生成地址</button></form>
+            {% elif next_id == 'cex_bind' %}
+              <button type="button" class="btn btn-primary" onclick="document.querySelector('[data-tab=trade]').click()">去绑定 API</button>
+            {% elif next_id == 'deposit' %}
+              <button type="button" class="btn btn-primary" data-tab-jump="deposit" onclick="document.querySelector('[data-tab=deposit]').click()">去充值</button>
+              <form method="post" action="/custody/refresh?tab=deposit"><button class="btn btn-ghost" type="submit">刷新入账</button></form>
+            {% elif next_id == 'bind' %}
+              <form method="post" action="/custody/bind-gateway?tab=trade"><button class="btn btn-primary" type="submit">绑定 Gateway</button></form>
+            {% else %}
+              <button type="button" class="btn btn-primary" onclick="document.querySelector('[data-tab=trade]').click()">去交易</button>
+              <form method="post" action="/custody/refresh?tab=deposit"><button class="btn btn-ghost" type="submit">刷新余额</button></form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# —— Tabs —— #}
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab" data-tab="deposit" role="tab">① 充值</button>
+    <button type="button" class="tab" data-tab="trade" role="tab">② 交易</button>
+    <button type="button" class="tab" data-tab="withdraw" role="tab">③ 提现</button>
+    <button type="button" class="tab" data-tab="history" role="tab">④ 记录</button>
+  </div>
+
+  {# Tab: 充值 #}
+  <div class="tab-panel panel" data-panel="deposit" hidden>
+    <h3>{% if cex_mode %}充值 · Binance 账户{% else %}充值 · 主地址{% endif %}</h3>
+    {% if cex_mode %}
+      <p class="muted-sm">{{ venue.deposit_hint }} 余额来自您绑定的 API；请在币安 App/Web 充值后点刷新。</p>
+      <div class="next-actions" style="margin:1rem 0">
+        <form method="post" action="/custody/refresh?tab=deposit">
+          <button class="btn btn-primary" type="submit" {% if not cex_bound %}disabled{% endif %}>刷新 Binance 余额</button>
+        </form>
+      </div>
+      {% if sync_result and sync_result.error %}<p class="warn-sm">{{ sync_result.error }}</p>{% endif %}
+    {% elif not custody %}
+      <p class="muted-sm">当前场所 {{ venue.label if venue else '' }}：请先生成专属地址（需 Pro/Elite 或管理员）。主 1 + 过渡 ≤{{ custody_max_grace }}。{% if venue and venue.wallet_kind == 'solana' %}Sol 地址与 EVM 独立。{% endif %}</p>
+      <form method="post" action="/custody/create-wallet"><button class="btn btn-primary" type="submit">生成 {{ venue.label if venue else '' }} 充值地址</button></form>
+    {% else %}
+      <p class="muted-sm">{{ venue.deposit_hint if venue else '请向主地址充值对应网络资产。' }} 可先「添加新地址」进过渡槽，再在列表里「设为主」。过渡最多 {{ custody_max_grace }} 个。添加冷却 {{ rotate_cooldown_days }} 天。EVM 地址在 BSC/ETH 相同，<strong>切勿混链打币</strong>。</p>
+      <div class="addr-box">
+        <div>
+          <span class="badge badge-ok">主地址</span>
+          <code class="mono" id="main-deposit-addr">{{ custody.address }}</code>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('main-deposit-addr').textContent);this.textContent='已复制';setTimeout(()=>this.textContent='复制地址',1200)">复制地址</button>
+      </div>
+      <div class="next-actions" style="margin:1rem 0">
+        <form method="post" action="/custody/refresh?tab=deposit">
+          <button class="btn btn-primary" type="submit">刷新余额 / 入账</button>
+        </form>
+        <form method="post" action="/custody/add-wallet?tab=deposit" onsubmit="return confirm('确认添加新地址？\n新地址将进入「过渡」槽（不自动改主）。\n过渡满 {{ custody_max_grace }} 个时，最旧过渡会停用。');">
+          <button class="btn btn-warn" type="submit">添加新地址</button>
+        </form>
+      </div>
+      {% if sync_result and sync_result.scan_error %}
+        <p class="warn-sm">扫描警告：{{ sync_result.scan_error }}</p>
+      {% endif %}
+      {% if custody_wallets %}
+        <h3 style="margin-top:1.2rem">地址槽位（主 1 + 过渡 ≤{{ custody_max_grace }}）</h3>
+        <table class="table">
+          <thead><tr><th>状态</th><th>地址</th><th>开通</th><th>变更</th><th>操作</th></tr></thead>
+          <tbody>
+          {% for w in custody_wallets %}
+            <tr>
+              <td>
+                {% if w.is_active %}
+                  <span class="badge badge-ok">主地址</span>
+                {% elif w.status == 'grace' %}
+                  <span class="badge badge-warn">过渡·仍可到账</span>
+                {% else %}
+                  <span class="badge">已停用</span>
+                {% endif %}
+              </td>
+              <td class="mono" style="word-break:break-all">{{ w.address }}</td>
+              <td class="mono">{{ (w.created_at or '')[:16].replace('T',' ') }}</td>
+              <td class="mono">{{ (w.retired_at or '—')[:16].replace('T',' ') if w.retired_at else '—' }}</td>
+              <td style="white-space:nowrap">
+                {% if w.is_active or w.status == 'grace' %}
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText('{{ w.address }}');this.textContent='已复制';setTimeout(()=>this.textContent='复制',1200)">复制</button>
+                {% endif %}
+                {% if w.status == 'grace' and not w.is_active %}
+                  <form method="post" action="/custody/set-main?tab=deposit" style="display:inline" onsubmit="return confirm('确认将此地址设为主充值地址？\n当前主地址将变为过渡（仍可到账）。\n请向新主地址充值，并重新绑定 Gateway。');">
+                    <input type="hidden" name="wallet_id" value="{{ w.id }}">
+                    <button class="btn btn-primary btn-sm" type="submit">设为主</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+      <h3 style="margin-top:1.4rem">最近入账</h3>
+      <table class="table">
+        <thead><tr><th>区块</th><th>资产</th><th>数量</th><th>来源</th><th>Tx</th></tr></thead>
+        <tbody>
+        {% for d in deposits[:10] %}
+          <tr>
+            <td class="mono">{{ d.block_number }}</td>
+            <td>{{ d.asset }}</td>
+            <td>{{ d.amount }}</td>
+            <td class="mono">{{ d.from_address[:8] }}…</td>
+            <td><a class="mono" href="{% if d.asset in ['USDT-ETH','ETH'] %}https://etherscan.io/tx/{% else %}{{ explorer_tx if explorer_tx is defined else 'https://bscscan.com/tx/' }}{% endif %}{{ d.tx_hash }}" target="_blank" rel="noopener">{{ d.tx_hash[:10] }}…</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted-sm">暂无入账。充值后点刷新。</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+
+  {# Tab: 交易 #}
+  <div class="tab-panel panel" data-panel="trade" hidden>
+    <h3>交易 · {% if cex_mode %}交易所 CEX{% else %}链上 DEX{% endif %} · {{ venue.label if venue else '—' }}</h3>
+
+    <div class="subpanel">
+      <h4>交易场所</h4>
+      <p class="muted-sm">先选类型，再选具体场所。链上走 Gateway；交易所走您自己的 API。切换后网格会暂停。</p>
+      <div class="venue-kind-rail" role="group" aria-label="交易类型">
+        <form method="post" action="/custody/set-venue?tab=trade">
+          <input type="hidden" name="venue_kind" value="dex" />
+          <button class="venue-kind-btn {% if not cex_mode %}active{% endif %}" type="submit"{% if not cex_mode %} disabled{% endif %}>链上 DEX</button>
+        </form>
+        <form method="post" action="/custody/set-venue?tab=trade">
+          <input type="hidden" name="venue_kind" value="cex" />
+          <button class="venue-kind-btn {% if cex_mode %}active{% endif %}" type="submit"{% if cex_mode %} disabled{% endif %}>交易所 CEX</button>
+        </form>
+      </div>
+      <form method="post" action="/custody/set-venue?tab=trade" class="form-row-5" style="align-items:end;margin-top:.85rem">
+        <div style="grid-column: span 3">
+          <label>{% if cex_mode %}交易所{% else %}链上场所{% endif %}</label>
+          <select name="venue_id">
+            {% if cex_mode %}
+              {% for v in venues_cex %}
+                <option value="{{ v.id }}" {% if venue and venue.id == v.id %}selected{% endif %}>{{ v.label }}</option>
+              {% endfor %}
+            {% else %}
+              {% for v in venues_dex %}
+                <option value="{{ v.id }}" {% if venue and venue.id == v.id %}selected{% endif %}>{{ v.label }}</option>
+              {% endfor %}
+            {% endif %}
+          </select>
+        </div>
+        <button class="btn btn-primary" type="submit">切换场所</button>
+      </form>
+      {% if venue and not cex_mode %}
+        <p class="muted-sm" style="margin-top:.6rem">{{ venue.chain_network }} · {{ venue.connector }} · Gas {{ venue.native_symbol }} · 默认 {{ venue.default_base }}/{{ venue.default_quote }}</p>
+      {% elif venue and cex_mode %}
+        <p class="muted-sm" style="margin-top:.6rem">用户 API · 默认 {{ venue.default_base }}/{{ venue.default_quote }} · 允许提现到白名单</p>
+      {% endif %}
+    </div>
+
+    {% if not cex_mode and not custody %}
+      <div class="locked-hint">链上交易需先开通托管地址；也可切到「交易所 CEX」绑定 API。</div>
+    {% else %}
+      {% if cex_mode %}
+      <div class="step-rail">
+        <div class="step {% if cex_bound %}done{% else %}active{% endif %}">1. 绑定 API</div>
+        <div class="step {% if cex_bound %}active{% endif %}">2. 现货网格</div>
+        <div class="step">3. 手动试单</div>
+      </div>
+      <div class="subpanel">
+        <h4>Binance API</h4>
+        <p class="muted-sm">资金留在您的币安账户。可开通提现权限；本系统仅提到白名单地址。建议同时开启 IP 白名单。</p>
+        {% if cex_bound %}
+          <div class="stat"><span>Key</span><b class="mono">{{ cex_key_masked }}</b></div>
+          <div class="next-actions" style="margin-top:.8rem">
+            <form method="post" action="/custody/refresh?tab=trade"><button class="btn btn-ghost" type="submit">刷新余额</button></form>
+            <form method="post" action="/custody/cex/unbind?tab=trade" onsubmit="return confirm('确认解除 Binance API 绑定？');"><button class="btn btn-danger" type="submit">解除绑定</button></form>
+          </div>
+        {% endif %}
+        <form method="post" action="/custody/cex/bind?tab=trade" class="form-grid-3" style="margin-top:1rem" onsubmit="return confirm('确认保存 API Key？密钥将加密存储。');">
+          <div><label>API Key</label><input name="api_key" required autocomplete="off" /></div>
+          <div><label>API Secret</label><input name="api_secret" type="password" required autocomplete="off" /></div>
+          <div><label>备注</label><input name="label" placeholder="主账户" maxlength="40" /></div>
+          <div>
+            <label style="display:flex;gap:.5rem;align-items:center;color:var(--ink)">
+              <input type="checkbox" name="allow_withdraw" value="1" style="width:auto" checked />
+              允许提现（到白名单）
+            </label>
+          </div>
+          <div><button class="btn btn-primary" type="submit">{% if cex_bound %}更新绑定{% else %}绑定 API{% endif %}</button></div>
+        </form>
+      </div>
+      {% set trade_ready = cex_bound %}
+      {% else %}
+      <div class="step-rail">
+        <div class="step {% if gw_bound %}done{% else %}active{% endif %}">1. 绑定 Gateway</div>
+        <div class="step {% if gw_bound %}active{% endif %}">2. 现货网格</div>
+        <div class="step">3. 手动报价 / 兑换</div>
+      </div>
+
+      <div class="subpanel">
+        <h4>Gateway</h4>
+        <div class="stat"><span>服务</span><b><span class="dot {% if gateway_ok %}ok{% else %}bad{% endif %}"></span>{% if gateway_ok %}在线{% else %}离线{% endif %}</b></div>
+        <div class="stat"><span>热钱包</span><b>{% if gw_bound %}已绑定 · {{ (custody.gateway_bound_at or '')[:19].replace('T',' ') }}{% else %}未绑定{% endif %}</b></div>
+        <p class="muted-sm">导入托管私钥到 Gateway（{{ venue.gateway_chain if venue else 'ethereum' }} / {{ venue.label if venue else 'DEX' }}）。单机共享默认钱包。</p>
+        <form method="post" action="/custody/bind-gateway?tab=trade">
+          <button class="btn {% if gw_bound %}btn-ghost{% else %}btn-primary{% endif %}" type="submit">{% if gw_bound %}重新绑定{% else %}绑定到 Gateway{% endif %}</button>
+        </form>
+      </div>
+      {% set trade_ready = gw_bound %}
+      {% endif %}
+
+      {% if not trade_ready %}
+        <div class="locked-hint">完成绑定后，即可配置现货网格与试单。</div>
+      {% else %}
+        {% set g = grid_strategy %}
+        {% set lv = grid_levels or {} %}
+        {% set prices = lv.get('prices') if lv else None %}
+        {% set slots = lv.get('slots') if lv else None %}
+        {% set slot_n = (prices|length - 1) if prices else 0 %}
+        {% if g and g.enabled and g.status == 'error' %}
+          {% set g_state = 'error' %}
+          {% set g_label = '异常' %}
+        {% elif g and g.enabled %}
+          {% set g_state = 'run' %}
+          {% set g_label = '运行中' %}
+        {% elif g and g.status == 'paused' %}
+          {% set g_state = 'paused' %}
+          {% set g_label = '已暂停' %}
+        {% elif g %}
+          {% set g_state = 'idle' %}
+          {% set g_label = '未启用' %}
+        {% else %}
+          {% set g_state = 'idle' %}
+          {% set g_label = '未配置' %}
+        {% endif %}
+
+        {% if g %}
+        <div class="subpanel grid-status-panel">
+          <div class="grid-status-head">
+            <div>
+              <h4 style="margin:0">网格状态</h4>
+              <p class="muted-sm" style="margin:.25rem 0 0">{{ g.base_token }}/{{ g.quote_token }} · {{ g.lower_price }} – {{ g.upper_price }} · {{ g.grid_count }} 格</p>
+            </div>
+            <span class="badge {% if g_state=='run' %}badge-ok{% elif g_state=='error' %}badge-bad{% elif g_state=='paused' %}badge-warn{% endif %}">{{ g_label }}</span>
+          </div>
+          <div class="grid-metrics">
+            <div class="grid-metric"><span>标记价</span><b class="mono">{{ g.last_price or '—' }}</b></div>
+            <div class="grid-metric"><span>持仓格</span><b>{{ grid_held }}/{{ slot_n }}</b></div>
+            <div class="grid-metric"><span>持仓 Base</span><b class="mono">{{ '%.6g'|format(grid_base_held) if grid_base_held else '0' }}</b></div>
+            <div class="grid-metric"><span>每格投入</span><b class="mono">{{ g.quote_per_grid }} {{ g.quote_token }}</b></div>
+            <div class="grid-metric"><span>今日成交</span><b>{{ g.runs_today or 0 }}/{{ g.max_per_day }}</b></div>
+            <div class="grid-metric"><span>冷却</span><b>{{ g.interval_min }} 分钟</b></div>
+            <div class="grid-metric"><span>上次成交</span><b class="mono">{{ (g.last_run_at or '—')[:16].replace('T',' ') if g.last_run_at else '—' }}</b></div>
+            <div class="grid-metric"><span>滑点</span><b>{{ g.slippage_pct }}%</b></div>
+          </div>
+          {% if g.last_error %}<p class="warn-sm">最近错误：{{ g.last_error }}</p>{% endif %}
+          {% if prices %}
+            <div class="grid-levels" style="margin-top:.6rem">
+              <div class="muted-sm" style="margin-bottom:.4rem">档位（低→高）</div>
+              <div class="level-chips">
+                {% for p in prices %}
+                  {% set idx = loop.index0 %}
+                  {% set held = slots and idx < (slots|length) and slots[idx].holding %}
+                  <span class="level-chip {% if held %}held{% endif %}" title="{% if held %}持仓 {{ slots[idx].base_held }}{% else %}空仓{% endif %}">{{ '%.4g'|format(p|float) }}{% if held %} ·持{% endif %}</span>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+          <div class="next-actions" style="margin-top:1rem">
+            <form method="post" action="/custody/grid/check?tab=trade">
+              <button class="btn btn-primary" type="submit">立即检查</button>
+            </form>
+            {% if g.enabled %}
+              <form method="post" action="/custody/grid/pause?tab=trade">
+                <button class="btn btn-warn" type="submit">暂停</button>
+              </form>
+            {% else %}
+              <form method="post" action="/custody/grid/resume?tab=trade">
+                <button class="btn btn-primary" type="submit">恢复运行</button>
+              </form>
+            {% endif %}
+          </div>
+          {% if grid_trades %}
+            <div class="hist-block" style="margin-top:1rem">
+              <h4>最近网格成交</h4>
+              <table class="table">
+                <thead><tr><th>时间</th><th>方向</th><th>数量</th><th>状态</th><th>Tx</th></tr></thead>
+                <tbody>
+                {% for t in grid_trades %}
+                  <tr>
+                    <td class="mono">{{ t.created_at[:16].replace('T',' ') }}</td>
+                    <td>{{ t.side }}</td>
+                    <td class="mono">{{ t.amount_in }}{% if t.amount_out %} → {{ t.amount_out }}{% endif %}</td>
+                    <td>{{ t.status }}</td>
+                    <td>{% if t.tx_hash %}<a class="mono" href="{{ explorer_tx }}{{ t.tx_hash }}" target="_blank" rel="noopener">{{ t.tx_hash[:10] }}…</a>{% else %}-{% endif %}</td>
+                  </tr>
+                {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <details class="subpanel" {% if not g %}open{% endif %}>
+          <summary>网格参数 {% if g %}（{{ g.base_token }}/{{ g.quote_token }}）{% endif %}</summary>
+          <p class="muted-sm">跌破档买入、涨至上一档卖出（市价近似）。启用会停用「定时兑换」。请预留 {{ native_sym }} Gas 与每格 Quote。当前场所：{{ venue.label if venue else '—' }}。</p>
+          <form method="post" action="/custody/grid/strategy?tab=trade" class="form-grid-3" onsubmit="return confirm('确认保存网格参数？');">
+            <div><label>Base</label><input name="base_token" value="{{ g.base_token if g else (venue.default_base if venue else 'WBNB') }}" /></div>
+            <div><label>Quote</label><input name="quote_token" value="{{ g.quote_token if g else (venue.default_quote if venue else 'USDT') }}" /></div>
+            <div><label>下限价</label><input name="lower_price" value="{{ g.lower_price if g else '500' }}" required /></div>
+            <div><label>上限价</label><input name="upper_price" value="{{ g.upper_price if g else '700' }}" required /></div>
+            <div><label>格子数</label><input name="grid_count" type="number" min="2" max="30" value="{{ g.grid_count if g else 5 }}" /></div>
+            <div><label>每格投入 (Quote)</label><input name="quote_per_grid" value="{{ g.quote_per_grid if g else '5' }}" /></div>
+            <div><label>成交冷却(分钟)</label><input name="interval_min" type="number" min="3" value="{{ g.interval_min if g else 5 }}" /></div>
+            <div><label>每日成交上限</label><input name="max_per_day" type="number" min="1" max="96" value="{{ g.max_per_day if g else 24 }}" /></div>
+            <div><label>滑点%</label><input name="slippage_pct" value="{{ g.slippage_pct if g else '2' }}" /></div>
+            <div>
+              <label style="display:flex;gap:.5rem;align-items:center;color:var(--ink)">
+                <input type="checkbox" name="reset_levels" value="1" style="width:auto" />
+                重置档位持仓
+              </label>
+            </div>
+            <div>
+              <label style="display:flex;gap:.5rem;align-items:center;color:var(--ink)">
+                <input type="checkbox" name="enabled" value="1" style="width:auto" {% if g and g.enabled %}checked{% endif %} />
+                保存后启用
+              </label>
+            </div>
+            <div><button class="btn btn-primary" type="submit">保存网格</button></div>
+          </form>
+        </details>
+
+        <details class="subpanel">
+          <summary>手动报价 / 实盘兑换</summary>
+          <form method="post" action="/custody/dex/quote?tab=trade" class="form-row-5" style="margin-top:.8rem">
+            <div><label>Base</label><input name="base_token" value="{{ venue.default_base if venue else 'WBNB' }}" /></div>
+            <div><label>Quote</label><input name="quote_token" value="{{ venue.default_quote if venue else 'USDT' }}" /></div>
+            <div><label>数量</label><input name="amount" value="0.001" /></div>
+            <div><label>方向</label><select name="side"><option value="SELL">SELL</option><option value="BUY">BUY</option></select></div>
+            <button class="btn btn-ghost" type="submit">报价</button>
+          </form>
+          <form method="post" action="/custody/dex/swap?tab=trade" class="form-row-6" style="margin-top:.8rem" onsubmit="return confirm('确认在 {{ venue.label if venue else 'DEX' }} 实盘下单？{% if cex_mode %}\nBUY 数量按 Quote 计，SELL 按 Base 计。{% endif %}');">
+            <div><label>Base</label><input name="base_token" value="{{ venue.default_base if venue else 'WBNB' }}" /></div>
+            <div><label>Quote</label><input name="quote_token" value="{{ venue.default_quote if venue else 'USDT' }}" /></div>
+            <div><label>数量</label><input name="amount" value="{% if cex_mode %}10{% else %}0.001{% endif %}" /></div>
+            <div><label>方向</label><select name="side"><option value="SELL">SELL</option><option value="BUY">BUY</option></select></div>
+            <div><label>滑点%</label><input name="slippage_pct" value="2" {% if cex_mode %}disabled{% endif %} /></div>
+            <button class="btn btn-warn" type="submit">{% if cex_mode %}实盘下单{% else %}实盘兑换{% endif %}</button>
+          </form>
+        </details>
+
+        <details class="subpanel advanced" {% if dex_strategy and dex_strategy.enabled %}open{% endif %}>
+          <summary>定时兑换（旧版）</summary>
+          <p class="muted-sm">按时间盲换；与网格互斥。单笔数量默认上限 1。场所：{{ venue.label if venue else '—' }}。</p>
+          {% set s = dex_strategy %}
+          <form method="post" action="/custody/dex/strategy?tab=trade" class="form-grid-3">
+            <div><label>Base</label><input name="base_token" value="{{ s.base_token if s else (venue.default_base if venue else 'WBNB') }}" /></div>
+            <div><label>Quote</label><input name="quote_token" value="{{ s.quote_token if s else (venue.default_quote if venue else 'USDT') }}" /></div>
+            <div><label>方向</label>
+              <select name="side">
+                <option value="SELL" {% if not s or s.side=='SELL' %}selected{% endif %}>SELL</option>
+                <option value="BUY" {% if s and s.side=='BUY' %}selected{% endif %}>BUY</option>
+              </select>
+            </div>
+            <div><label>单笔数量</label><input name="amount" value="{{ s.amount if s else '0.001' }}" /></div>
+            <div><label>间隔(分钟)</label><input name="interval_min" type="number" min="5" value="{{ s.interval_min if s else 60 }}" /></div>
+            <div><label>每日上限</label><input name="max_per_day" type="number" min="1" max="48" value="{{ s.max_per_day if s else 3 }}" /></div>
+            <div><label>滑点%</label><input name="slippage_pct" value="{{ s.slippage_pct if s else '2' }}" /></div>
+            <div>
+              <label style="display:flex;gap:.5rem;align-items:center;color:var(--ink)">
+                <input type="checkbox" name="enabled" value="1" style="width:auto" {% if s and s.enabled %}checked{% endif %} />
+                启用定时兑换
+              </label>
+            </div>
+            <div><button class="btn btn-warn" type="submit">保存</button></div>
+          </form>
+          {% if s %}
+            <div class="stat" style="margin-top:1rem"><span>状态</span><b>{{ s.status }} · 今日 {{ s.runs_today or 0 }}/{{ s.max_per_day }} · 上次 {{ (s.last_run_at or '-')[:19].replace('T',' ') }}</b></div>
+            {% if s.last_error %}<p class="warn-sm">{{ s.last_error }}</p>{% endif %}
+          {% endif %}
+        </details>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  {# Tab: 提现 #}
+  <div class="tab-panel panel" data-panel="withdraw" hidden>
+    <h3>提现</h3>
+    {% if cex_mode %}
+      <p class="muted-sm">通过您的 Binance API 提到白名单地址（需 API 具备提现权限）。请仔细核对网络与地址。</p>
+    {% else %}
+      <p class="muted-sm">仅可提到白名单地址；链上托管提现仍为人工审核骨架。</p>
+    {% endif %}
+
+    <details class="subpanel" {% if not whitelist %}open{% endif %}>
+      <summary>管理白名单 {% if whitelist %}（{{ whitelist|length }}）{% endif %}</summary>
+      <form method="post" action="/custody/whitelist/add?tab=withdraw" class="form-row-wl">
+        {% if cex_mode %}
+          <div>
+            <label>网络</label>
+            <select name="network" required>
+              <option value="BSC">BSC</option>
+              <option value="ETH">ETH</option>
+              <option value="SOL">SOL</option>
+              <option value="TRX">TRX</option>
+              <option value="BTC">BTC</option>
+              <option value="ARB">ARB</option>
+              <option value="BASE">BASE</option>
+            </select>
+          </div>
+          <div><label>地址</label><input name="address" required placeholder="链上收款地址" /></div>
+        {% else %}
+          <div><label>EVM 地址</label><input name="address" required placeholder="0x..." pattern="0x[a-fA-F0-9]{40}" /></div>
+        {% endif %}
+        <div><label>备注</label><input name="label" placeholder="我的钱包" maxlength="40" /></div>
+        <button class="btn btn-primary" type="submit">添加</button>
+      </form>
+      <table class="table">
+        <thead><tr><th>备注</th><th>网络</th><th>地址</th><th></th></tr></thead>
+        <tbody>
+        {% for w in whitelist %}
+          <tr>
+            <td>{{ w.label or '-' }}</td>
+            <td class="mono">{{ w.chain }}</td>
+            <td class="mono" style="word-break:break-all">{{ w.address }}</td>
+            <td>
+              <form method="post" action="/custody/whitelist/{{ w.id }}/delete?tab=withdraw">
+                <button class="btn btn-danger btn-sm" type="submit">删除</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="muted-sm">暂无白名单，请先添加提现地址</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
+
+    <div class="subpanel">
+      <h4>{% if cex_mode %}Binance 提现{% else %}申请提现{% endif %}</h4>
+      {% if cex_mode and not cex_bound %}
+        <p class="muted-sm">请先绑定 Binance API。</p>
+      {% elif (cex_mode or custody) and whitelist %}
+      <form method="post" action="/custody/withdraw?tab=withdraw" class="form-row-wd" {% if cex_mode %}onsubmit="return confirm('确认通过 Binance API 提现到白名单地址？');"{% endif %}>
+        <div>
+          <label>到账地址</label>
+          <select name="whitelist_id" required>
+            {% for w in whitelist %}
+              <option value="{{ w.id }}">[{{ w.chain }}] {{ w.label or w.address[:10] }}…{{ w.address[-6:] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div><label>资产</label><input name="asset" value="USDT" required /></div>
+        <div><label>数量</label><input name="amount" required placeholder="10" /></div>
+        <button class="btn btn-primary" type="submit">{% if cex_mode %}确认提现{% else %}提交申请{% endif %}</button>
+      </form>
+      {% elif not cex_mode and not custody %}
+        <p class="muted-sm">请先开通托管钱包，或切换到 Binance 现货。</p>
+      {% else %}
+        <p class="muted-sm">请先添加白名单地址。</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Tab: 记录 #}
+  <div class="tab-panel panel" data-panel="history" hidden>
+    <h3>记录</h3>
+    <div class="hist-block">
+      <h4>入账</h4>
+      <table class="table">
+        <thead><tr><th>区块</th><th>资产</th><th>数量</th><th>Tx</th></tr></thead>
+        <tbody>
+        {% for d in deposits %}
+          <tr>
+            <td class="mono">{{ d.block_number }}</td>
+            <td>{{ d.asset }}</td>
+            <td>{{ d.amount }}</td>
+            <td><a class="mono" href="{% if d.asset in ['USDT-ETH','ETH'] %}https://etherscan.io/tx/{% else %}{{ explorer_tx if explorer_tx is defined else 'https://bscscan.com/tx/' }}{% endif %}{{ d.tx_hash }}" target="_blank" rel="noopener">{{ d.tx_hash[:10] }}…</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="muted-sm">暂无</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="hist-block">
+      <h4>兑换</h4>
+      <table class="table">
+        <thead><tr><th>时间</th><th>方向</th><th>数量</th><th>状态</th><th>Tx</th></tr></thead>
+        <tbody>
+        {% for t in dex_trades %}
+          <tr>
+            <td class="mono">{{ t.created_at[:19].replace('T',' ') }}</td>
+            <td>{{ t.side }} {{ t.amount_in }} {{ t.base_token }}</td>
+            <td>{{ t.amount_out or '-' }}</td>
+            <td>{{ t.status }}</td>
+            <td>{% if t.tx_hash %}<a class="mono" href="{{ explorer_tx if explorer_tx is defined else 'https://bscscan.com/tx/' }}{{ t.tx_hash }}" target="_blank" rel="noopener">{{ t.tx_hash[:10] }}…</a>{% else %}-{% endif %}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted-sm">暂无</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="hist-block">
+      <h4>提现</h4>
+      <table class="table">
+        <thead><tr><th>时间</th><th>资产</th><th>数量</th><th>到账</th><th>状态</th></tr></thead>
+        <tbody>
+        {% for r in withdraws %}
+          <tr>
+            <td class="mono">{{ r.created_at[:19].replace('T',' ') }}</td>
+            <td>{{ r.asset }}</td>
+            <td>{{ r.amount }}</td>
+            <td class="mono">{{ r.to_address[:8] }}…{{ r.to_address[-4:] }}</td>
+            <td>{{ r.status }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted-sm">暂无</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const fromQuery = params.get('tab');
+  const defaultTab = fromQuery || '{{ next_tab }}' || 'deposit';
+  const tabs = [...document.querySelectorAll('.tab')];
+  const panels = [...document.querySelectorAll('.tab-panel')];
+  function show(name) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    panels.forEach(p => { p.hidden = p.dataset.panel !== name; });
+    const url = new URL(location.href);
+    url.searchParams.set('tab', name);
+    history.replaceState(null, '', url);
+  }
+  tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.tab)));
+  show(defaultTab);
+})();
+</script>
+{% endblock %}

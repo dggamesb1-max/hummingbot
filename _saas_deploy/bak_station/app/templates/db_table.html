@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ table }} · {{ filename }}{% endblock %}
+{% block body %}
+<section class="section">
+  <div class="page-head">
+    <div>
+      <h2 class="mono">{{ table }}</h2>
+      <p class="lead" style="margin:0"><a href="/db/{{ filename }}">{{ filename }}</a> · 共 {{ total }} 行 · 第 {{ page }}/{{ pages }} 页</p>
+    </div>
+    <div class="next-actions">
+      <a class="btn btn-ghost" href="/db/{{ filename }}">返回库</a>
+      <a class="btn btn-ghost" href="/dashboard">控制台</a>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:1rem">
+    <h3>字段</h3>
+    <div class="level-chips">
+      {% for c in schema %}
+        <span class="level-chip">{{ c.name }} <span class="muted-sm">{{ c.type }}</span></span>
+      {% endfor %}
+    </div>
+    {% if table == 'custody_wallets' or table == 'wallet_keys_plain' %}
+      <p class="muted-sm" style="margin-top:.7rem">
+        可复制字段：<code>address</code>、<code>privkey</code>（明文，可导入 OKX 等 EVM 钱包）。
+        <code>privkey_enc</code> 仍是密文。若无 <code>privkey</code>，回列表点「解密明文」。
+      </p>
+    {% endif %}
+    {% if table == 'cex_credentials' or table == 'cex_keys_plain' %}
+      <p class="muted-sm" style="margin-top:.7rem">
+        Binance API 明文：<code>api_key</code>、<code>api_secret</code>（表 <code>cex_keys_plain</code>）。
+        <code>api_key_enc</code> / <code>api_secret_enc</code> 仍是密文。若无明文，回列表点「解密明文」。
+      </p>
+    {% endif %}
+  </div>
+
+  {% for row in rows %}
+  <div class="panel row-card">
+    <div class="row-card-head">第 {{ ((page - 1) * page_size) + loop.index }} 行</div>
+    {% for c in columns %}
+      <div class="field-block">
+        <div class="field-label">
+          <span>{{ c }}</span>
+          <button type="button" class="btn btn-ghost btn-sm copy-btn" data-copy="{{ row[c]|e }}">复制</button>
+        </div>
+        <pre class="field-value mono">{{ row[c] }}</pre>
+      </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel"><p class="muted-sm" style="margin:0">空表</p></div>
+  {% endfor %}
+
+  <div class="next-actions" style="margin-top:1rem">
+    {% if page > 1 %}
+      <a class="btn btn-ghost btn-sm" href="/db/{{ filename }}/table/{{ table }}?page={{ page - 1 }}">上一页</a>
+    {% endif %}
+    {% if page < pages %}
+      <a class="btn btn-ghost btn-sm" href="/db/{{ filename }}/table/{{ table }}?page={{ page + 1 }}">下一页</a>
+    {% endif %}
+  </div>
+</section>
+<script>
+(function () {
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy') || '';
+      function done() {
+        var old = btn.textContent;
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = old; }, 1200);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () {
+          prompt('复制以下内容', text);
+        });
+      } else {
+        prompt('复制以下内容', text);
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

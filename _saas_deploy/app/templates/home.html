@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} · 按月量化服务{% endblock %}
+{% block body %}
+<section class="hero">
+  <div>
+    <h1>把交易所策略<br/>变成可订阅的服务。</h1>
+    <p>基于 Hummingbot 完整引擎（含 Gateway）。注册开通月付套餐后，即可在控制台创建纸面/实盘机器人，用 USDT 按月续费。</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="/register">立即注册</a>
+      <a class="btn btn-ghost" href="/pricing">查看套餐</a>
+    </div>
+  </div>
+  <aside class="panel">
+    <h3>引擎状态</h3>
+    <div class="stat"><span>域名</span><b class="mono">hummingbot.netpay.giize.com</b></div>
+    <div class="stat"><span>支付</span><b>USDT · BeUSDT</b></div>
+    <div class="stat"><span>计费</span><b>按月订阅</b></div>
+    <div class="stat"><span>起步价</span><b>¥198 / 30 天</b></div>
+  </aside>
+</section>
+
+<section class="section" id="plans">
+  <h2>月付套餐</h2>
+  <p class="lead">先纸面验证，再升级实盘。订阅成功后自动开通控制台权限。</p>
+  <div class="grid-3">
+    {% for p in plans %}
+    <div class="card {% if p.id == 'pro' %}featured{% endif %}">
+      <h3>{{ p.name }}</h3>
+      <div class="price">¥{{ '%.0f'|format(p.price_cny) }} <small>/ {{ p.days }} 天</small></div>
+      <ul>
+        <li>{{ p.description }}</li>
+        <li>最多 {{ p.max_bots }} 个机器人</li>
+        <li>{% if p.allow_live %}支持实盘{% else %}纸面交易{% endif %}</li>
+      </ul>
+      {% if user %}
+        <form method="post" action="/checkout/{{ p.id }}"><button class="btn btn-primary" type="submit">USDT 订阅</button></form>
+      {% else %}
+        <a class="btn btn-primary" href="/register">注册后购买</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

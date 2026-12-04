@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}管理 · {{ app_name }}{% endblock %}
+{% block body %}
+{% set pending = withdraws | selectattr('status', 'equalto', 'pending') | list %}
+{% set other_wd = withdraws | rejectattr('status', 'equalto', 'pending') | list %}
+<section class="section">
+  <div class="page-head">
+    <div>
+      <h2>管理后台</h2>
+      <p class="lead" style="margin-bottom:0">待办优先 · 提现审核置顶</p>
+    </div>
+    {% if pending %}
+      <span class="badge badge-warn">待审提现 {{ pending|length }}</span>
+    {% endif %}
+  </div>
+
+  <div class="grid-3" style="margin:1rem 0 1.4rem">
+    <div class="panel"><h3>用户</h3><div class="price">{{ stats.users }}</div></div>
+    <div class="panel"><h3>有效订阅</h3><div class="price">{{ stats.active_subs }}</div></div>
+    <div class="panel"><h3>待审提现</h3><div class="price" style="{% if pending %}color:var(--warn){% endif %}">{{ pending|length }}</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:1.2rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="panel">
+      <h3>修改后台密码</h3>
+      <p class="muted-sm">修改当前登录管理员账号密码（需验证当前密码）。</p>
+      <form method="post" action="/admin/password/self" class="form-grid-3" style="grid-template-columns:1fr" onsubmit="return confirm('确认修改后台密码？');">
+        <div><label>当前密码</label><input type="password" name="current_password" required autocomplete="current-password" /></div>
+        <div><label>新密码</label><input type="password" name="new_password" required minlength="8" autocomplete="new-password" /></div>
+        <div><label>确认新密码</label><input type="password" name="confirm_password" required minlength="8" autocomplete="new-password" /></div>
+        <div><button class="btn btn-primary" type="submit">更新后台密码</button></div>
+      </form>
+    </div>
+    <div class="panel">
+      <h3>重置用户密码</h3>
+      <p class="muted-sm">管理员可直接为任意用户设定新密码（含普通用户与其它管理员）。</p>
+      <form method="post" action="/admin/password/user" class="form-grid-3" style="grid-template-columns:1fr" onsubmit="return confirm('确认重置该用户密码？');">
+        <div>
+          <label>用户</label>
+          <select name="user_id" required>
+            {% for u in users %}
+              <option value="{{ u.id }}">#{{ u.id }} · {{ u.email }}{% if u.is_admin %} · admin{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div><label>新密码</label><input type="password" name="new_password" required minlength="8" autocomplete="new-password" /></div>
+        <div><label>确认新密码</label><input type="password" name="confirm_password" required minlength="8" autocomplete="new-password" /></div>
+        <div><button class="btn btn-warn" type="submit">重置用户密码</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel panel-priority" style="margin-bottom:1.2rem">
+    <h3>待审提现 {% if pending %}<span class="tag-warn">需处理</span>{% endif %}</h3>
+    {% if pending %}
+    <table class="table">
+      <thead><tr><th>ID</th><th>用户</th><th>资产</th><th>数量</th><th>到账</th><th>时间</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for r in pending %}
+        <tr class="row-pending">
+          <td>{{ r.id }}</td>
+          <td>{{ r.email }}</td>
+          <td>{{ r.asset }}</td>
+          <td><b>{{ r.amount }}</b></td>
+          <td class="mono">{{ r.to_address[:10] }}…{{ r.to_address[-4:] }}</td>
+          <td class="mono">{{ r.created_at[:16].replace('T',' ') }}</td>
+          <td style="display:flex;gap:.35rem;flex-wrap:wrap">
+            <form method="post" action="/admin/withdraw/{{ r.id }}/approve"><button class="btn btn-ghost btn-sm" type="submit">通过</button></form>
+            <form method="post" action="/admin/withdraw/{{ r.id }}/paid"><button class="btn btn-primary btn-sm" type="submit">已打款</button></form>
+            <form method="post" action="/admin/withdraw/{{ r.id }}/reject"><button class="btn btn-danger btn-sm" type="submit">拒绝</button></form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="muted-sm" style="margin:0">暂无待审提现，可以喘口气。</p>
+    {% endif %}
+  </div>
+
+  {% if other_wd %}
+  <details class="panel" style="margin-bottom:1.2rem">
+    <summary style="cursor:pointer;font-family:Fraunces,serif;font-size:1.1rem">历史提现（{{ other_wd|length }}）</summary>
+    <table class="table" style="margin-top:1rem">
+      <thead><tr><th>ID</th><th>用户</th><th>资产</th><th>数量</th><th>到账</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for r in other_wd %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td>{{ r.email }}</td>
+          <td>{{ r.asset }}</td>
+          <td>{{ r.amount }}</td>
+          <td class="mono">{{ r.to_address[:10] }}…</td>
+          <td>{{ r.status }}</td>
+          <td style="display:flex;gap:.35rem;flex-wrap:wrap">
+            {% if r.status != 'paid' %}
+            <form method="post" action="/admin/withdraw/{{ r.id }}/paid"><button class="btn btn-primary btn-sm" type="submit">已打款</button></form>
+            {% endif %}
+            {% if r.status != 'rejected' %}
+            <form method="post" action="/admin/withdraw/{{ r.id }}/reject"><button class="btn btn-danger btn-sm" type="submit">拒绝</button></form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+
+  <div class="panel">
+    <h3>用户列表</h3>
+    <table class="table">
+      <thead><tr><th>ID</th><th>邮箱</th><th>昵称</th><th>协议</th><th>托管地址</th><th>订阅到期</th><th>角色</th><th>快捷重置</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.id }}</td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.name }}</td>
+          <td>{% if u.terms_accepted_at %}已签{% else %}-{% endif %}</td>
+          <td class="mono">{% if u.custody_address %}{{ u.custody_address[:10] }}…{% else %}-{% endif %}</td>
+          <td class="mono">{{ u.sub_ends or '-' }}</td>
+          <td>{% if u.is_admin %}admin{% else %}user{% endif %}</td>
+          <td>
+            <form method="post" action="/admin/password/user" class="row-actions" style="align-items:center" onsubmit="return confirm('确认重置 {{ u.email }} 的密码？');">
+              <input type="hidden" name="user_id" value="{{ u.id }}" />
+              <input type="password" name="new_password" required minlength="8" placeholder="新密码" style="width:7.5rem;padding:.35rem .5rem" autocomplete="new-password" />
+              <input type="password" name="confirm_password" required minlength="8" placeholder="确认" style="width:7.5rem;padding:.35rem .5rem" autocomplete="new-password" />
+              <button class="btn btn-ghost btn-sm" type="submit">重置</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

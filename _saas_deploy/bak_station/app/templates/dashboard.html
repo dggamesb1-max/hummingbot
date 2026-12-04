@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}控制台 · {{ app_name }}{% endblock %}
+{% block body %}
+<section class="section">
+  <div class="page-head">
+    <div>
+      <h2>备份控制台</h2>
+      <p class="lead" style="margin:0">明文 SQLite · 后台可打开浏览/SQL · 保留 {{ retention_days }} 天 · {{ admin.email }}</p>
+    </div>
+    <div class="badge-row">
+      <span class="badge badge-warn">DB明文</span>
+      <span class="badge {% if custody_key_ready %}badge-ok{% else %}badge-bad{% endif %}">私钥解密 {% if custody_key_ready %}已配置{% else %}缺KEY{% endif %}</span>
+      <span class="badge {% if ingest_ready %}badge-ok{% else %}badge-bad{% endif %}">推送令牌 {% if ingest_ready %}已配置{% else %}缺失{% endif %}</span>
+    </div>
+  </div>
+
+  <div class="grid-3" style="margin:1rem 0 1.2rem">
+    <div class="panel"><h3>备份份数</h3><div class="price">{{ files|length }}</div></div>
+    <div class="panel"><h3>最近备份</h3><div class="mono small">{{ last.filename if last else '—' }}</div></div>
+    <div class="panel"><h3>最近大小</h3><div class="price mono">{% if last %}{{ (last.size_bytes/1024)|round(1) }} KB{% else %}—{% endif %}</div></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:1.2rem">
+    <h3>操作</h3>
+    <div class="next-actions">
+      <form method="post" action="/ops/retention"><button class="btn btn-ghost" type="submit">执行保留清理</button></form>
+    </div>
+    <form method="post" action="/ops/upload" enctype="multipart/form-data" class="upload-row" style="margin-top:1rem">
+      <div><label>手动上传 SQLite（明文入库）</label><input type="file" name="file" required /></div>
+      <div><label>站点 ID</label><input name="site_id" placeholder="hummingbot" maxlength="60" /></div>
+      <div><label>站点域名</label><input name="site_host" placeholder="hummingbot.netpay.giize.com" maxlength="200" /></div>
+      <button class="btn btn-primary" type="submit">上传入库</button>
+    </form>
+    <p class="muted-sm">主站用 <code class="mono">POST /api/ingest</code> + Bearer，并传 <code>site_id</code> / <code>site_host</code>。库内托管私钥字段仍是主站 Fernet 密文；勿把 <code>CUSTODY_FERNET_KEY</code> 存到本站。</p>
+  </div>
+
+  <div class="panel" style="margin-bottom:1.2rem">
+    <div class="page-head" style="margin-bottom:.8rem">
+      <h3 style="margin:0">备份列表</h3>
+      <form method="get" action="/dashboard" class="next-actions" style="align-items:center">
+        <label class="muted-sm" style="margin:0">按站点筛选</label>
+        <select name="site" onchange="this.form.submit()">
+          <option value="">全部站点</option>
+          {% for s in sites %}
+            {% set opt = s.site_id or s.site_host %}
+            <option value="{{ s.site_id or s.site_host }}" {% if site_filter and site_filter == (s.site_id or s.site_host) %}selected{% endif %}>
+              {{ s.site_host or s.site_id }}{% if s.site_id and s.site_host and s.site_id != s.site_host %} · {{ s.site_id }}{% endif %} ({{ s.n }})
+            </option>
+          {% endfor %}
+        </select>
+        {% if site_filter %}
+          <a class="btn btn-ghost btn-sm" href="/dashboard">清除</a>
+        {% endif %}
+      </form>
+    </div>
+    <table class="table">
+      <thead>
+        <tr><th>站点</th><th>文件</th><th>大小</th><th>通道</th><th>SHA256</th><th>时间</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+      {% for f in files %}
+        <tr>
+          <td>
+            <div class="mono">{{ f.site_host or '—' }}</div>
+            {% if f.site_id %}<div class="muted-sm mono">{{ f.site_id }}</div>{% endif %}
+          </td>
+          <td class="mono">{{ f.filename }}</td>
+          <td>{{ (f.size_bytes/1024)|round(1) }} KB</td>
+          <td>{{ f.source }}</td>
+          <td class="mono">{{ (f.sha256 or '')[:12] }}{% if f.sha256 %}…{% endif %}</td>
+          <td class="mono">{{ (f.created_at or f.mtime)[:19].replace('T',' ') }}</td>
+          <td class="row-actions">
+            {% if f.filename.endswith('.db') %}
+              <a class="btn btn-primary btn-sm" href="/db/{{ f.filename }}">打开</a>
+              <form method="post" action="/ops/enrich/{{ f.filename }}" onsubmit="return confirm('将钱包 privkey_enc 与 Binance api_key_enc/api_secret_enc 解密写入本备份的明文表（wallet_keys_plain / cex_keys_plain）？');">
+                <button class="btn btn-warn btn-sm" type="submit">解密明文</button>
+              </form>
+            {% endif %}
+            <a class="btn btn-ghost btn-sm" href="/ops/download/{{ f.filename }}">下载</a>
+            <form method="post" action="/ops/verify/{{ f.filename }}"><button class="btn btn-ghost btn-sm" type="submit">校验</button></form>
+            <form method="post" action="/ops/delete/{{ f.filename }}" onsubmit="return confirm('确认删除？');"><button class="btn btn-danger btn-sm" type="submit">删除</button></form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="muted-sm">暂无备份{% if site_filter %}（当前筛选：{{ site_filter }}）{% endif %}。配置主站推送或手动上传。</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h3>审计日志</h3>
+    <table class="table">
+      <thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>详情</th><th>IP</th></tr></thead>
+      <tbody>
+      {% for a in audits %}
+        <tr>
+          <td class="mono">{{ a.created_at[:19].replace('T',' ') }}</td>
+          <td>{{ a.actor }}</td>
+          <td>{{ a.action }}</td>
+          <td class="mono">{{ a.detail }}</td>
+          <td class="mono">{{ a.ip }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="muted-sm">暂无</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

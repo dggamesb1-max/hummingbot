@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}支付结果 · {{ app_name }}{% endblock %}
+{% block body %}
+<div class="auth">
+  <h1>支付返回</h1>
+  {% if order and order.status == 'paid' %}
+    <div class="flash ok">订单 {{ order.id }} 已支付，订阅已生效。</div>
+    <a class="btn btn-primary" href="/dashboard" style="width:100%">进入控制台</a>
+  {% elif order %}
+    <div class="flash info">订单 {{ order.id }} 状态：{{ order.status }}。若已链上付款，请稍等回调（通常几十秒）。</div>
+    <a class="btn btn-ghost" href="/dashboard" style="width:100%;margin-top:.6rem">返回控制台刷新</a>
+  {% else %}
+    <div class="flash error">未找到订单</div>
+    <a class="btn btn-ghost" href="/pricing" style="width:100%">返回套餐</a>
+  {% endif %}
+</div>
+{% endblock %}
